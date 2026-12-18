@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { usePerformance } from '../../../context/PerformanceContext';
@@ -15,6 +15,8 @@ import { usePerformance } from '../../../context/PerformanceContext';
  */
 const Doodles = () => {
     const groupRef = useRef();
+    const { viewport } = useThree();
+    const isPortrait = viewport.aspect < 0.85;
     const { tier } = usePerformance();
     const isLowTier = tier === 'LOW';
 
@@ -84,8 +86,8 @@ const Doodles = () => {
                 floatAmount={0.025}
             />
 
-            {/* Thought bubble near avatar (always visible across quality tiers) */}
-            <ThoughtBubble position={[0.92, 0.72, 0.5]} />
+            {/* Thought bubble near avatar (centered inward on portrait phones so it stays inside screen) */}
+            <ThoughtBubble position={isPortrait ? [0.54, 0.72, 0.5] : [0.92, 0.72, 0.5]} />
 
             {/* Minor decorative elements - HIDDEN on LOW tier for performance */}
             {!isLowTier && (

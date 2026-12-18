@@ -46,7 +46,8 @@ const SegmentDoors = ({
     const closeAudioRef = useRef();
     const closeAudioTimeoutRef = useRef(null);
 
-    const { camera } = useThree();
+    const { camera, viewport } = useThree();
+    const isPortrait = viewport.aspect < 0.9;
     const { globalVolume, isMuted } = useAudio();
 
     // Load textures
@@ -488,11 +489,11 @@ const SegmentDoors = ({
                     <meshBasicMaterial color="#fafafa" map={paperTexture} side={THREE.DoubleSide} />
                 </mesh>
 
-                {/* Balanced centered header inside visible camera frame */}
+                {/* Balanced centered header inside visible camera frame (scales cleanly on portrait phones) */}
                 <Text
-                    position={[0, 1.15, -0.05]}
-                    fontSize={0.14}
-                    maxWidth={3.2}
+                    position={[0, isPortrait ? 1.24 : 1.15, -0.05]}
+                    fontSize={isPortrait ? 0.11 : 0.14}
+                    maxWidth={isPortrait ? 1.65 : 3.2}
                     textAlign="center"
                     color="#0284c7"
                     font="/fonts/CabinSketch-Bold.ttf"
@@ -502,9 +503,9 @@ const SegmentDoors = ({
                     THANK YOU FOR CONNECTING
                 </Text>
                 <Text
-                    position={[0, 0.96, -0.05]}
-                    fontSize={0.095}
-                    maxWidth={3.2}
+                    position={[0, isPortrait ? 1.07 : 0.96, -0.05]}
+                    fontSize={isPortrait ? 0.072 : 0.095}
+                    maxWidth={isPortrait ? 1.65 : 3.2}
                     textAlign="center"
                     color="#0f172a"
                     font="/fonts/CabinSketch-Bold.ttf"
@@ -514,42 +515,46 @@ const SegmentDoors = ({
                     {`${PROFILE.fullName.toUpperCase()}  •  ${PROFILE.role.toUpperCase()}`}
                 </Text>
 
-                {/* Pranjal's own happy smiling Avatar neatly framed on the left */}
-                <Avatar position={[-0.86, -0.48, 0.0]} />
-
-                {/* Thinking dots connecting Avatar to the Connect thought card */}
-                <group position={[-0.38, 0.28, 0.02]}>
-                    <mesh position={[-0.12, -0.06, 0]}>
-                        <circleGeometry args={[0.03, 14]} />
-                        <meshBasicMaterial color="#fffdf7" />
-                    </mesh>
-                    <mesh position={[-0.12, -0.06, 0.002]}>
-                        <ringGeometry args={[0.026, 0.034, 14]} />
-                        <meshBasicMaterial color="#0f172a" />
-                    </mesh>
-                    <mesh position={[0.02, 0.04, 0]}>
-                        <circleGeometry args={[0.052, 16]} />
-                        <meshBasicMaterial color="#fffdf7" />
-                    </mesh>
-                    <mesh position={[0.02, 0.04, 0.002]}>
-                        <ringGeometry args={[0.047, 0.057, 16]} />
-                        <meshBasicMaterial color="#0f172a" />
-                    </mesh>
+                {/* Pranjal's own happy smiling Avatar (stacked neatly on portrait mobile, side-by-side on desktop) */}
+                <group position={isPortrait ? [0, 0.52, -0.05] : [-0.86, -0.48, 0.0]} scale={isPortrait ? 0.52 : 1}>
+                    <Avatar position={[0, 0, 0]} />
                 </group>
 
-                {/* Balanced thought bubble card on the right (no emoji) */}
-                <mesh position={[0.68, 0.22, 0.02]}>
-                    <planeGeometry args={[1.82, 1.04]} />
+                {/* Thinking dots connecting Avatar to the Connect thought card */}
+                {!isPortrait && (
+                    <group position={[-0.38, 0.28, 0.02]}>
+                        <mesh position={[-0.12, -0.06, 0]}>
+                            <circleGeometry args={[0.03, 14]} />
+                            <meshBasicMaterial color="#fffdf7" />
+                        </mesh>
+                        <mesh position={[-0.12, -0.06, 0.002]}>
+                            <ringGeometry args={[0.026, 0.034, 14]} />
+                            <meshBasicMaterial color="#0f172a" />
+                        </mesh>
+                        <mesh position={[0.02, 0.04, 0]}>
+                            <circleGeometry args={[0.052, 16]} />
+                            <meshBasicMaterial color="#fffdf7" />
+                        </mesh>
+                        <mesh position={[0.02, 0.04, 0.002]}>
+                            <ringGeometry args={[0.047, 0.057, 16]} />
+                            <meshBasicMaterial color="#0f172a" />
+                        </mesh>
+                    </group>
+                )}
+
+                {/* Balanced thought bubble card (fits portrait mobile width cleanly) */}
+                <mesh position={isPortrait ? [0, -0.28, 0.03] : [0.68, 0.22, 0.02]}>
+                    <planeGeometry args={isPortrait ? [1.46, 0.84] : [1.82, 1.04]} />
                     <meshBasicMaterial map={connectThoughtTexture} transparent alphaTest={0.05} />
                 </mesh>
 
                 {/* Aligned Action Pills right underneath the thought bubble card */}
-                <group position={[0.68, -0.52, 0.05]}>
+                <group position={isPortrait ? [0, -0.84, 0.05] : [0.68, -0.52, 0.05]}>
                     {[
                         {
                             id: 'email',
                             label: 'EMAIL ME',
-                            x: -0.60,
+                            x: isPortrait ? -0.48 : -0.60,
                             bg: '#e0f2fe',
                             border: '#0284c7',
                             onClick: () => window.open(`mailto:${PROFILE.email}`, '_self')
@@ -565,7 +570,7 @@ const SegmentDoors = ({
                         {
                             id: 'back',
                             label: '← BACK',
-                            x: 0.60,
+                            x: isPortrait ? 0.48 : 0.60,
                             bg: '#fef3c7',
                             border: '#d97706',
                             onClick: closeEnding
@@ -589,17 +594,17 @@ const SegmentDoors = ({
                             }}
                         >
                             <mesh>
-                                <planeGeometry args={[0.54, 0.22]} />
+                                <planeGeometry args={isPortrait ? [0.44, 0.19] : [0.54, 0.22]} />
                                 <meshBasicMaterial color={hoveredBtn === btn.id ? '#ffffff' : btn.bg} />
                             </mesh>
                             <mesh position={[0, 0, -0.002]}>
-                                <planeGeometry args={[0.57, 0.25]} />
+                                <planeGeometry args={isPortrait ? [0.47, 0.22] : [0.57, 0.25]} />
                                 <meshBasicMaterial color={btn.border} />
                             </mesh>
                             <Text
                                 position={[0, 0, 0.01]}
-                                fontSize={0.068}
-                                maxWidth={0.48}
+                                fontSize={isPortrait ? 0.056 : 0.068}
+                                maxWidth={isPortrait ? 0.40 : 0.48}
                                 textAlign="center"
                                 color="#0f172a"
                                 font="/fonts/CabinSketch-Bold.ttf"
@@ -614,8 +619,10 @@ const SegmentDoors = ({
 
                 {/* Backtrack hint at bottom */}
                 <Text
-                    position={[0.68, -0.78, 0.05]}
-                    fontSize={0.068}
+                    position={isPortrait ? [0, -1.04, 0.05] : [0.68, -0.78, 0.05]}
+                    fontSize={isPortrait ? 0.055 : 0.068}
+                    maxWidth={isPortrait ? 1.6 : 2.2}
+                    textAlign="center"
                     color="#475569"
                     font="/fonts/CabinSketch-Bold.ttf"
                     anchorX="center"

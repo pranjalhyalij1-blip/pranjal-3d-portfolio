@@ -186,24 +186,22 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     const textureUrls = activeProjects.map(p => p.front);
     const projectTextures = useTexture(textureUrls);
 
-    // Load painted textures only on desktop, fallback to front if mobile/touch
-    const paintedUrls = activeProjects.map(p => (canHover && p.painted) ? p.painted : p.front);
+    // Load painted colored-pencil textures on ALL devices (desktop & mobile)
+    const paintedUrls = activeProjects.map(p => p.painted || p.front);
     const paintedTextures = useTexture(paintedUrls);
 
-    // Load the universal back texture and the button texture conditionally
-    const backTextureRaw = useTexture(canHover ? '/textures/gallery/tylkartki_painted.webp' : '/textures/gallery/tylkartki.webp');
-    const overlayTextureRaw = useTexture(canHover ? '/textures/gallery/przyciskdotylukartki_painted.webp' : '/textures/gallery/przyciskdotylukartki.webp');
+    // Load back texture and button texture in painted color everywhere
+    const backTextureRaw = useTexture('/textures/gallery/tylkartki_painted.webp');
+    const overlayTextureRaw = useTexture('/textures/gallery/przyciskdotylukartki_painted.webp');
 
-    // Preload tech stack logos to prevent stuttering on first flip
-    // We use the same conditional logic: painted on desktop, regular on touch
+    // Preload colored tech stack logos on all devices
     const allLogos = useMemo(() => {
         const names = TECH_LOGOS;
         return names.map(name => {
-            if (!canHover) return `/textures/gallery/${name}.webp`;
             if (name === 'csslogo') return `/textures/gallery/css3logo_painted.webp`;
             return `/textures/gallery/${name}_painted.webp`;
         });
-    }, [canHover]);
+    }, []);
 
     useTexture(allLogos);
 
@@ -226,7 +224,6 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
             });
 
             const techStack = projectData.techStack.map(path => {
-                if (!canHover) return path;
                 const name = path.split('/').pop().replace('.webp', '');
                 if (name === 'csslogo') return '/textures/gallery/css3logo_painted.webp';
                 return `/textures/gallery/${name}_painted.webp`;
@@ -236,13 +233,13 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
                 ...projectData,
                 index: i,
                 frontTexture: frontTex,
-                paintedTexture: (paintedTex !== frontTex && canHover) ? paintedTex : null,
+                paintedTexture: (paintedTex !== frontTex) ? paintedTex : null,
                 backTexture: backTextureRaw,
                 buttonTexture: overlayTextureRaw,
                 techStack: techStack
             };
         });
-    }, [activeProjects, projectTextures, paintedTextures, backTextureRaw, overlayTextureRaw, canHover]);
+    }, [activeProjects, projectTextures, paintedTextures, backTextureRaw, overlayTextureRaw]);
 
     // Function to scroll smoothly to a specific unique project index
     const scrollToIndex = (index, onComplete) => {
@@ -772,10 +769,10 @@ const ProjectCard = memo(forwardRef(({ index, total, project, clothespinTexture,
                     setIsAnimating(true);
                     playPaperSound();
 
-                    const isMobile = window.innerWidth < 768;
+                    const isMobileView = window.innerWidth < 768;
                     const targetX_World = 0;
-                    const targetY_World = isMobile ? -0.2 : 0.1;
-                    const targetZ_World = isMobile ? 0.5 : 1.5;
+                    const targetY_World = isMobileView ? 0.05 : 0.1;
+                    const targetZ_World = isMobileView ? -0.45 : 1.5;
 
                     const parentPos = cardRef.current.position;
                     const targetX = targetX_World - parentPos.x;
@@ -879,10 +876,11 @@ const ProjectCard = memo(forwardRef(({ index, total, project, clothespinTexture,
                         }, '<');
                     }
 
+                    const mobileCardScale = window.innerWidth < 768 ? 0.92 : 1.1;
                     timeline.to(paperRef.current.scale, {
-                        x: 1.1,
-                        y: 1.1,
-                        z: 1.1,
+                        x: mobileCardScale,
+                        y: mobileCardScale,
+                        z: mobileCardScale,
                         duration: 0.3,
                         ease: 'sine.out'
                     }, '-=0.4');

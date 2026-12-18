@@ -21,7 +21,7 @@ const SocialBarrel = ({ position, rotation = [0, 0, 0], texturePath, label, onCl
     const texture = useTexture(texturePath);
     // Determine the painted texture path from the base texture path
     const isTouch = isTouchDevice();
-    const paintedTexturePath = isTouch ? texturePath : texturePath.replace('.png', '_painted.png').replace('.webp', '_painted.webp');
+    const paintedTexturePath = texturePath.replace('.png', '_painted.png').replace('.webp', '_painted.webp');
     const texturePainted = useTexture(paintedTexturePath);
     const textRef = useRef();
 
@@ -119,7 +119,7 @@ const SocialBarrel = ({ position, rotation = [0, 0, 0], texturePath, label, onCl
                     map={texture}
                     transparent={true}
                     alphaTest={0.1}
-                    uProgress={isTouch ? 0.0 : 1.0}
+                    uProgress={1.0}
                     paintUniforms={paintUniforms}
                     paintConfig={{ dirX: 1.0, dirY: 0.0, dirZ: -0.1, startDist: -5.0, endDist: 55.0, noiseAxes: 'yz' }}
                 />

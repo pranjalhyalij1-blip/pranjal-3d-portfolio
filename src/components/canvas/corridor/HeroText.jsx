@@ -46,7 +46,7 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
             const width = window.innerWidth;
             const minWidth = 320;
             const maxWidth = 1200;
-            const minScale = 0.65;
+            const minScale = 0.54;
             const maxScale = 1.0;
 
             const clampedWidth = Math.max(minWidth, Math.min(maxWidth, width));

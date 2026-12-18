@@ -498,17 +498,21 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
             sotyFactor = 1;
         }
 
-        const spreadX = 5;
+        const spreadX = viewport.aspect < 0.85 ? 1.55 : viewport.aspect < 1.2 ? 3.2 : 5;
+        const cardResponsiveScale = viewport.aspect < 0.85 ? 0.62 : viewport.aspect < 1.2 ? 0.85 : 1.0;
 
         if (sotdRef.current) {
             sotdRef.current.position.x = -revealFactor * spreadX;
+            sotdRef.current.scale.setScalar(cardResponsiveScale);
         }
         if (sotmRef.current) {
             sotmRef.current.position.x = revealFactor * spreadX;
+            sotmRef.current.scale.setScalar(cardResponsiveScale);
         }
 
         if (sotyRef.current) {
-            sotyRef.current.position.y = 0.5 + sotyFactor * 2.5;
+            sotyRef.current.position.y = (viewport.aspect < 0.85 ? 0.35 : 0.5) + sotyFactor * (viewport.aspect < 0.85 ? 2.1 : 2.5);
+            sotyRef.current.scale.setScalar(cardResponsiveScale);
         }
     });
 
@@ -831,7 +835,7 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
             </Text>
 
             {/* === UO ISLAND (Left) === */}
-            <group ref={uoRef} position={[-3.5, -1, 0]}>
+            <group ref={uoRef} position={[viewport.aspect < 0.85 ? -1.45 : viewport.aspect < 1.2 ? -2.4 : -3.5, -1, 0]} scale={viewport.aspect < 0.85 ? 0.68 : 1}>
                 <mesh>
                     <planeGeometry args={[islandHeight * uoAspect, islandHeight]} />
                     <meshBasicMaterial color="#e0e0e0"
@@ -858,7 +862,7 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
             </group>
 
             {/* === FREELANCE ISLAND (Right) === */}
-            <group ref={freelanceRef} position={[3.5, -2, 0.5]}>
+            <group ref={freelanceRef} position={[viewport.aspect < 0.85 ? 1.45 : viewport.aspect < 1.2 ? 2.4 : 3.5, -2, 0.5]} scale={viewport.aspect < 0.85 ? 0.68 : 1}>
                 <mesh>
                     <planeGeometry args={[islandHeight * freelanceAspect, islandHeight]} />
                     <meshBasicMaterial color="#e0e0e0"

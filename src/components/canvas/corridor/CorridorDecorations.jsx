@@ -226,19 +226,17 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
                 <meshBasicMaterial color="#e0e0e0" transparent opacity={0} depthWrite={false} />
             </mesh>
 
-            {/* RAMKA PAINTED (visible by default for subtle corridor color) */}
-            {!isTouch && (
-                <mesh ref={framePaintedRef} position={[0, 0, -0.001]} scale={[0.98, 0.98, 1]}>
-                    <planeGeometry args={[frame.width, frame.height]} />
-                    <meshBasicMaterial color="#ffffff"
-                        map={framePaintedTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        side={THREE.DoubleSide}
-                        roughness={0.9}
-                    />
-                </mesh>
-            )}
+            {/* RAMKA PAINTED (visible on both desktop and mobile) */}
+            <mesh ref={framePaintedRef} position={[0, 0, -0.001]} scale={[0.98, 0.98, 1]}>
+                <planeGeometry args={[frame.width, frame.height]} />
+                <meshBasicMaterial color="#ffffff"
+                    map={framePaintedTexture}
+                    transparent={true}
+                    alphaTest={0.5}
+                    side={THREE.DoubleSide}
+                    roughness={0.9}
+                />
+            </mesh>
 
             {/* RAMKA SKETCH OVERLAY (front) */}
             <mesh position={[0, 0, 0]}>
@@ -250,7 +248,7 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
                     alphaTest={0.1}
                     side={THREE.DoubleSide}
                     roughness={0.9}
-                    uProgress={isTouch ? 0.0 : 1.0}
+                    uProgress={1.0}
                 />
             </mesh>
 
@@ -258,10 +256,10 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, CAB
             {frame.image && (
                 <PictureContent
                     imagePath={frame.image}
-                    imagePaintedPath={!isTouch ? frame.imagePainted : null}
+                    imagePaintedPath={frame.imagePainted}
                     width={frame.imageWidth || frame.width * 0.7}
                     height={frame.imageHeight || frame.height * 0.7}
-                    isPainted={isHovered || isInspected}
+                    isPainted={true}
                 />
             )}
 

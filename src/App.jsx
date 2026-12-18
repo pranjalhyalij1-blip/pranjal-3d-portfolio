@@ -124,6 +124,24 @@ function DocumentMetaBridge() {
   return null;
 }
 
+// Adjust camera vertical FOV automatically on portrait mobile screens so 3D scenes never clip horizontally
+const ResponsiveCameraFov = () => {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / Math.max(size.height, 1);
+    let nextFov = 60;
+    if (aspect < 0.9) {
+      const halfRad = Math.atan(Math.tan(THREE.MathUtils.degToRad(60) / 2) * (1.02 / Math.max(aspect, 0.44)));
+      nextFov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * halfRad), 60, 84);
+    }
+    if (Math.abs(camera.fov - nextFov) > 0.25) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, size.width, size.height]);
+  return null;
+};
+
 function AppContent() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
@@ -169,6 +187,7 @@ function AppContent() {
             >
               <color attach="background" args={['#fafafa']} />
               <fog attach="fog" args={['#fafafa', 15, 50]} />
+              <ResponsiveCameraFov />
 
               {/* Scale performance down if fps drops */}
               <PerformanceMonitor

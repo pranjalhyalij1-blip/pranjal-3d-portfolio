@@ -661,17 +661,15 @@ const EntranceDoors = ({
                 </mesh>
 
                 {/* Painted layer (behind sketch) - left door */}
-                {!isMobile && (
-                    <mesh position={[doorWidth / 2, 0, 0.088]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <meshBasicMaterial color="#ffffff"
-                            map={doorLeftPaintedTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            roughness={0.8}
-                        />
-                    </mesh>
-                )}
+                <mesh position={[doorWidth / 2, 0, 0.088]}>
+                    <planeGeometry args={[doorWidth, doorHeight]} />
+                    <meshBasicMaterial color="#ffffff"
+                        map={doorLeftPaintedTexture}
+                        transparent={true}
+                        alphaTest={0.5}
+                        roughness={0.8}
+                    />
+                </mesh>
 
                 {/* Sketch overlay (front) - left door revealed by default */}
                 <mesh position={[doorWidth / 2, 0, 0.09]}>
@@ -683,7 +681,7 @@ const EntranceDoors = ({
                         alphaTest={0.5}
                         roughness={0.8}
                         depthWrite={false}
-                        uProgress={isMobile ? 0.0 : 1.0}
+                        uProgress={1.0}
                     />
                 </mesh>
 
@@ -701,18 +699,16 @@ const EntranceDoors = ({
 
                 {/* Handle Layer (animated) - pivot at screw center (292,459 on 332x848 texture) */}
                 <group ref={leftHandleRef} position={[doorWidth / 2 + 0.357, -0.099, 0.10]}>
-                    {/* Painted handle (behind) - hidden until hover */}
-                    {!isMobile && (
-                        <mesh ref={leftHandlePaintedRef} position={[-0.357, 0.09, -0.001]} visible={true}>
-                            <planeGeometry args={[doorWidth, doorHeight]} />
-                            <meshBasicMaterial color="#ffffff"
-                                map={handleLeftPaintedTexture}
-                                transparent={true}
-                                alphaTest={0.5}
-                                depthWrite={false}
-                            />
-                        </mesh>
-                    )}
+                    {/* Painted handle (behind) - visible on all devices */}
+                    <mesh ref={leftHandlePaintedRef} position={[-0.357, 0.09, -0.001]} visible={true}>
+                        <planeGeometry args={[doorWidth, doorHeight]} />
+                        <meshBasicMaterial color="#ffffff"
+                            map={handleLeftPaintedTexture}
+                            transparent={true}
+                            alphaTest={0.5}
+                            depthWrite={false}
+                        />
+                    </mesh>
                     {/* Sketch handle overlay (front) */}
                     <mesh position={[-0.357, 0.099, 0]}>
                         <planeGeometry args={[doorWidth, doorHeight]} />
@@ -722,7 +718,7 @@ const EntranceDoors = ({
                             transparent={true}
                             alphaTest={0.5}
                             depthWrite={false}
-                            uProgress={isMobile ? 0.0 : 1.0}
+                            uProgress={1.0}
                         />
                     </mesh>
                 </group>
@@ -742,17 +738,15 @@ const EntranceDoors = ({
                 </mesh>
 
                 {/* Painted layer (behind sketch) - revealed by default */}
-                {!isMobile && (
-                    <mesh position={[-doorWidth / 2, 0, 0.088]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <meshBasicMaterial color="#ffffff"
-                            map={doorRightPaintedTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            roughness={0.8}
-                        />
-                    </mesh>
-                )}
+                <mesh position={[-doorWidth / 2, 0, 0.088]}>
+                    <planeGeometry args={[doorWidth, doorHeight]} />
+                    <meshBasicMaterial color="#ffffff"
+                        map={doorRightPaintedTexture}
+                        transparent={true}
+                        alphaTest={0.5}
+                        roughness={0.8}
+                    />
+                </mesh>
 
                 {/* Sketch overlay (front) */}
                 <mesh position={[-doorWidth / 2, 0, 0.09]}>
@@ -764,7 +758,7 @@ const EntranceDoors = ({
                         alphaTest={0.5}
                         roughness={0.8}
                         depthWrite={false}
-                        uProgress={isMobile ? 0.0 : 1.0}
+                        uProgress={1.0}
                     />
                 </mesh>
 
@@ -781,18 +775,16 @@ const EntranceDoors = ({
 
                 {/* Handle Layer (animated) - pivot at screw center (40,459 on 332x848 texture) */}
                 <group ref={rightHandleRef} position={[-doorWidth / 2 - 0.357, -0.099, 0.10]}>
-                    {/* Painted handle (behind) - hidden until hover */}
-                    {!isMobile && (
-                        <mesh ref={rightHandlePaintedRef} position={[0.357, 0.09, -0.001]} visible={true}>
-                            <planeGeometry args={[doorWidth, doorHeight]} />
-                            <meshBasicMaterial color="#ffffff"
-                                map={handleRightPaintedTexture}
-                                transparent={true}
-                                alphaTest={0.5}
-                                depthWrite={false}
-                            />
-                        </mesh>
-                    )}
+                    {/* Painted handle (behind) - visible on all devices */}
+                    <mesh ref={rightHandlePaintedRef} position={[0.357, 0.09, -0.001]} visible={true}>
+                        <planeGeometry args={[doorWidth, doorHeight]} />
+                        <meshBasicMaterial color="#ffffff"
+                            map={handleRightPaintedTexture}
+                            transparent={true}
+                            alphaTest={0.5}
+                            depthWrite={false}
+                        />
+                    </mesh>
                     {/* Sketch handle overlay (front) */}
                     <mesh position={[0.357, 0.099, 0]}>
                         <planeGeometry args={[doorWidth, doorHeight]} />
@@ -802,7 +794,7 @@ const EntranceDoors = ({
                             transparent={true}
                             alphaTest={0.5}
                             depthWrite={false}
-                            uProgress={isMobile ? 0.0 : 1.0}
+                            uProgress={1.0}
                         />
                     </mesh>
                 </group>
