@@ -1,23 +1,61 @@
 import React from 'react';
 import { useAchievements, ACHIEVEMENTS } from '../../context/AchievementsContext';
 import { useAudio } from '../../context/AudioManager';
+import { useScene } from '../../context/SceneContext';
 import { toggleMute as toggleBgmMute, getIsMuted as getBgmMuted, setMusicVolume } from '../../utils/audioManager';
 import '../../styles/AchievementPopup.scss';
 
 const AchievementPopup = () => {
-    const { activePopup } = useAchievements();
+    const { activePopup, completed } = useAchievements();
+    const { hasEntered } = useScene();
     const { isMuted, toggleMute, setGlobalVolume } = useAudio();
 
-    if (!activePopup) return null;
+    const isDoorOpened = hasEntered || completed.includes('corridor_enter');
+
+    // Keep the EXPLORER rectangle permanently visible until the user clicks/opens the door
+    if (!isDoorOpened) {
+        return (
+            <div
+                className="explorer-entrance-pill"
+                role="status"
+                aria-live="polite"
+            >
+                <span className="pill-title">{ACHIEVEMENTS.corridor_enter.title}</span>
+                <span className="pill-description">
+                    Click a door to enter. Audio is currently
+                    <button
+                        className={`pill-sound-toggle ${!isMuted ? 'on' : 'off'}`}
+                        onClick={(e) => {
+                            e.stopPropagation();
+
+                            const willMute = !isMuted;
+                            if (isMuted !== willMute) toggleMute();
+                            if (getBgmMuted() !== willMute) toggleBgmMute();
+
+                            if (willMute) {
+                                setGlobalVolume(0);
+                                setMusicVolume(0);
+                            } else {
+                                setGlobalVolume(1.0);
+                                setMusicVolume(0.3);
+                            }
+                        }}
+                    >
+                        {!isMuted ? ' [🔊 ON]' : ' [🔇 OFF]'}
+                    </button>
+                </span>
+            </div>
+        );
+    }
+
+    if (!activePopup || activePopup.id === 'corridor_enter') return null;
 
     const data = ACHIEVEMENTS[activePopup.id];
     if (!data) return null;
 
     const isCompleted = activePopup.status === 'completed';
     const isHiding = activePopup.status === 'hiding';
-
-    // Specjalna logika dla corridor_enter (pytanie o dźwięk)
-    const isSoundPrompt = activePopup.id === 'corridor_enter';
+    const isSoundPrompt = false;
 
     return (
         <div

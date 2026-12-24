@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useTexture } from '@react-three/drei';
+import { CORRIDOR_PALETTE } from '../corridor/corridorPalette';
 
 /**
  * EmptyCorridor Component
@@ -76,7 +77,7 @@ const CorridorSegmentEmpty = ({ zStart, corridorWidth, corridorHeight, floorText
                     alphaTest={0.1}
                     roughness={1}
                     metalness={0}
-                    color="#e0e0e0" // Keep white base
+                    color={CORRIDOR_PALETTE.entranceFloor} // Warm parchment base
                 />
             </mesh>
 

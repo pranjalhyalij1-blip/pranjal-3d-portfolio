@@ -193,3 +193,92 @@
         }
     }
 }
+
+// Brand-new exact-sized rounded entrance pill matching the cropped slot (420x79 @ bottom 3.67%)
+.explorer-entrance-pill {
+    position: fixed;
+    bottom: 3.67%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    height: 79px;
+    padding: 10px 24px;
+    border-radius: 0;
+    background: rgba(251, 246, 237, 0.96);
+    border: 2px solid rgba(92, 62, 34, 0.28);
+    box-shadow: 0 8px 24px rgba(48, 30, 14, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(6px);
+    z-index: 110;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 3px;
+    box-sizing: border-box;
+
+    &.hiding {
+        display: none;
+        pointer-events: none;
+    }
+
+    .pill-title {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #2b1d12;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        line-height: 1.15;
+    }
+
+    .pill-description {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: #4f3a28;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .pill-sound-toggle {
+        background: none;
+        border: none;
+        padding: 0;
+        margin-left: 3px;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-style: dotted;
+        text-underline-offset: 3px;
+        transition: opacity 0.2s ease, transform 0.15s ease;
+
+        &.on {
+            color: #2b1d12;
+        }
+
+        &.off {
+            color: #8a7562;
+        }
+
+        &:hover {
+            opacity: 0.72;
+            transform: scale(1.04);
+        }
+    }
+
+    @media (max-width: 520px) {
+        height: auto;
+        min-height: 68px;
+        padding: 10px 18px;
+
+        .pill-description {
+            white-space: normal;
+            font-size: 12px;
+        }
+    }
+}

@@ -2,6 +2,14 @@ import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Text, useTexture, PositionalAudio } from '@react-three/drei';
 import { ROOM_NAMES } from '../../../config/portfolio';
+import {
+    CORRIDOR_PALETTE,
+    WAINSCOT_HEIGHT,
+    WAINSCOT_TRIM_HEIGHT,
+    BASEBOARD_HEIGHT,
+} from './corridorPalette';
+import { getWatercolorTrimTexture } from './corridorWatercolor';
+import { getTerracottaBrickPBR, getNavyWainscotPBR, getAOGradientTexture } from './corridorPBR';
 
 // Door sign text shrinks for long words so it always stays inside the plaque borders
 const signFontSize = (word) => Math.min(0.24, 1.65 / Math.max(word.length, 1));
@@ -192,24 +200,51 @@ const DoorSection = ({
     // Dynamic tilt state
     const currentTilt = useRef(0);
 
-    // Load wall texture
-    const originalWallTexture = useTexture('/textures/corridor/wall_texture.webp');
+    // Shared PBR terracotta brick & satin navy wainscoting maps (matching CorridorWalls)
+    const brickPBR = useMemo(() => getTerracottaBrickPBR(), []);
+    const navyPBR = useMemo(() => getNavyWainscotPBR(), []);
+    const aoDownTex = useMemo(() => getAOGradientTexture('down'), []);
 
-    // Clone texture to have independent repeat settings (fixes scaling issues)
-    const wallTexture = useMemo(() => {
-        const tex = originalWallTexture.clone();
+    const wallMaps = useMemo(() => {
+        const cloneMap = (t) => {
+            const tex = t.clone();
+            tex.needsUpdate = true;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(0.29, 1 / CORRIDOR_HEIGHT);
+            tex.offset.set(0.5, 0.5);
+            return tex;
+        };
+        return {
+            map: cloneMap(brickPBR.map),
+            bumpMap: cloneMap(brickPBR.bumpMap),
+            roughnessMap: cloneMap(brickPBR.roughnessMap),
+        };
+    }, [brickPBR]);
+
+    const navyMaps = useMemo(() => {
+        const cloneMap = (t) => {
+            const tex = t.clone();
+            tex.needsUpdate = true;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.repeat.set(0.5, 1);
+            return tex;
+        };
+        return {
+            map: cloneMap(navyPBR.map),
+            bumpMap: cloneMap(navyPBR.bumpMap),
+            roughnessMap: cloneMap(navyPBR.roughnessMap),
+        };
+    }, [navyPBR]);
+
+    const doorChairTrimTex = useMemo(() => {
+        const tex = getWatercolorTrimTexture('chair').clone();
         tex.needsUpdate = true;
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-
-        // ShapeGeometry uses world-space UVs (1 unit = 1 meter), unlike PlaneGeometry (0..1)
-        // We want 1 repeat every 2 meters (0.5 density), so we set repeat to 0.5
-        tex.repeat.set(0.5, 0.5);
-
-        // Adjust offset to center texture (optional, nice for alignment)
-        tex.offset.set(0.5, 0.5);
-
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.repeat.set(0.6, 1);
         return tex;
-    }, [originalWallTexture]);
+    }, []);
 
     // Load door textures - use the right texture based on label
     const doorTexturePath = DOOR_TEXTURES[label] || DOOR_TEXTURES['THE GALLERY'];
@@ -918,20 +953,72 @@ const DoorSection = ({
         <group position={[pivotX, position[1], position[2]]}>
             {/* Inner group that rotates - contains wall + door */}
             <group ref={groupRef}>
-                {/* Wall segment with door hole */}
+                {/* Wall segment with door hole (PBR terracotta brick) */}
                 <mesh position={[wallOffsetX, 0, 0]} geometry={wallWithHoleGeometry}>
-                    <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={1} metalness={0} side={THREE.DoubleSide} />
+                    <meshStandardMaterial
+                        map={wallMaps.map}
+                        bumpMap={wallMaps.bumpMap}
+                        bumpScale={0.04}
+                        roughnessMap={wallMaps.roughnessMap}
+                        roughness={0.9}
+                        metalness={0.02}
+                        side={THREE.DoubleSide}
+                    />
                 </mesh>
 
-                {/* === ARROW DECORATION === */}
-                {/* Pointing to door. Left arrow. */}
-                {/* ===================================================
-                    REGULACJA STRZAŁKI LEWEJ:
-                    position={[wallOffsetX - 0.9, 0, 0.02]}
-                      - wallOffsetX - 0.9 → odległość od środka drzwi (zwiększ 0.9 = dalej od drzwi)
-                      - Y = 0             → wysokość (0 = środek ściany, + = wyżej, - = niżej)
-                    scale={[0.5, 0.5, 1]} → rozmiar strzałki
-                    =================================================== */}
+                {/* Ceiling-wall corner AO shadow strip */}
+                <mesh position={[wallOffsetX, CORRIDOR_HEIGHT / 2 - 0.16, 0.006]}>
+                    <planeGeometry args={[WALL_LENGTH, 0.32]} />
+                    <meshBasicMaterial map={aoDownTex} transparent opacity={0.42} depthWrite={false} side={THREE.DoubleSide} />
+                </mesh>
+
+                {/* Wainscoting Band (Satin Navy Molded Panels) Left side of door */}
+                <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT / 2, 0.008]}>
+                    <planeGeometry args={[doorBoardWidth, WAINSCOT_HEIGHT]} />
+                    <meshStandardMaterial
+                        map={navyMaps.map}
+                        bumpMap={navyMaps.bumpMap}
+                        bumpScale={0.025}
+                        roughnessMap={navyMaps.roughnessMap}
+                        roughness={0.52}
+                        metalness={0.08}
+                        side={THREE.DoubleSide}
+                    />
+                </mesh>
+                <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT, 0.014]}>
+                    <planeGeometry args={[doorBoardWidth, WAINSCOT_TRIM_HEIGHT]} />
+                    <meshStandardMaterial
+                        map={doorChairTrimTex}
+                        roughness={0.48}
+                        metalness={0.08}
+                        side={THREE.DoubleSide}
+                    />
+                </mesh>
+
+                {/* Wainscoting Band (Satin Navy Molded Panels) Right side of door */}
+                <mesh position={[wallOffsetX + 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT / 2, 0.008]}>
+                    <planeGeometry args={[doorBoardWidth, WAINSCOT_HEIGHT]} />
+                    <meshStandardMaterial
+                        map={navyMaps.map}
+                        bumpMap={navyMaps.bumpMap}
+                        bumpScale={0.025}
+                        roughnessMap={navyMaps.roughnessMap}
+                        roughness={0.52}
+                        metalness={0.08}
+                        side={THREE.DoubleSide}
+                    />
+                </mesh>
+                <mesh position={[wallOffsetX + 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT, 0.014]}>
+                    <planeGeometry args={[doorBoardWidth, WAINSCOT_TRIM_HEIGHT]} />
+                    <meshStandardMaterial
+                        map={doorChairTrimTex}
+                        roughness={0.48}
+                        metalness={0.08}
+                        side={THREE.DoubleSide}
+                    />
+                </mesh>
+
+                {/* === ARROW DECORATION (RESTORED) === */}
                 <mesh
                     position={[wallOffsetX - 1.1, 0, 0.02]}
                     rotation={[0, 0, 0]}
@@ -947,14 +1034,6 @@ const DoorSection = ({
                     />
                 </mesh>
 
-                {/* === ARROW DECORATION (RIGHT, MIRRORED) === */}
-                {/* ===================================================
-                    REGULACJA STRZAŁKI PRAWEJ:
-                    position={[wallOffsetX + 0.9, -0.3, 0.02]}
-                      - wallOffsetX + 0.9 → odległość od środka drzwi (prawa strona)
-                      - Y = -0.3          → trochę niżej niż lewa strzałka
-                    scale={[-0.5, 0.5, 1]} → ujemny X = lustrzane odbicie
-                    =================================================== */}
                 <mesh
                     position={[wallOffsetX + 1.1, -0.3, 0.02]}
                     rotation={[0, 0, 0]}
@@ -970,24 +1049,24 @@ const DoorSection = ({
                     />
                 </mesh>
 
-                {/* Baseboard (Listwa) Left side of door */}
-                <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + 0.075, 0.02]}>
-                    <planeGeometry args={[doorBoardWidth, 0.15]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBbTexLeft}
-                        roughness={0.8}
-                        side={THREE.DoubleSide}
-                    />
+                {/* Baseboard (Navy) Left side of door */}
+                <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT / 2, 0.018]}>
+                    <planeGeometry args={[doorBoardWidth, BASEBOARD_HEIGHT]} />
+                    <meshBasicMaterial color={CORRIDOR_PALETTE.baseboard} side={THREE.DoubleSide} />
+                </mesh>
+                <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT, 0.02]}>
+                    <planeGeometry args={[doorBoardWidth, 0.018]} />
+                    <meshBasicMaterial color={CORRIDOR_PALETTE.baseboardHighlight} side={THREE.DoubleSide} />
                 </mesh>
 
-                {/* Baseboard (Listwa) Right side of door */}
-                <mesh position={[wallOffsetX + 1.4, -CORRIDOR_HEIGHT / 2 + 0.075, 0.02]}>
-                    <planeGeometry args={[doorBoardWidth, 0.15]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBbTexRight}
-                        roughness={0.8}
-                        side={THREE.DoubleSide}
-                    />
+                {/* Baseboard (Navy) Right side of door */}
+                <mesh position={[wallOffsetX + 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT / 2, 0.018]}>
+                    <planeGeometry args={[doorBoardWidth, BASEBOARD_HEIGHT]} />
+                    <meshBasicMaterial color={CORRIDOR_PALETTE.baseboard} side={THREE.DoubleSide} />
+                </mesh>
+                <mesh position={[wallOffsetX + 1.4, -CORRIDOR_HEIGHT / 2 + BASEBOARD_HEIGHT, 0.02]}>
+                    <planeGeometry args={[doorBoardWidth, 0.018]} />
+                    <meshBasicMaterial color={CORRIDOR_PALETTE.baseboardHighlight} side={THREE.DoubleSide} />
                 </mesh>
 
                 {/* === THRESHOLD STRIPE (Próg przy drzwiach bocznych) === */}
@@ -1008,7 +1087,7 @@ const DoorSection = ({
                             rotation={[-Math.PI / 2, 0, 0]}
                         >
                             <planeGeometry args={[THRESH_W, THRESH_D]} />
-                            <meshBasicMaterial color="#e0e0e0"
+                            <meshBasicMaterial color={CORRIDOR_PALETTE.threshold}
                                 map={threshTex}
                                 roughness={0.9}
                                 metalness={0}
@@ -1018,17 +1097,11 @@ const DoorSection = ({
                     );
                 })()}
 
-                {/* Door and frame - centered on wall */}
+                {/* Door and frame - centered on wall (original signs & frame restored) */}
                 <group position={[wallOffsetX, -0.4, 0]}>
                     {/* === TEXTURED SIGN === */}
                     <group position={[0, doorHeight / 2 + 0.45, 0.08]}>
-                        {/* 
-                            WIELKOŚĆ TABLICZKI (SIGN SIZE):
-                            Zmień liczby w args={[Szerokość, Wysokość]}
-                            Obecnie: 1.3 szerokości, 0.65 wysokości
-                        */}
                         <mesh>
-                            {/* Adjusted size for the signs - soft pastel colored board per room */}
                             <planeGeometry args={[1.3, 0.65]} />
                             <meshBasicMaterial
                                 color={
@@ -1044,7 +1117,6 @@ const DoorSection = ({
                             />
                         </mesh>
 
-                        {/* === DYNAMIC TEXT FOR SIGNS === */}
                         {label === 'THE GALLERY' && (
                             <Text
                                 font="/fonts/CabinSketch-Bold.ttf"
@@ -1103,8 +1175,7 @@ const DoorSection = ({
                         )}
                     </group>
 
-                    {/* === DOOR FRAME (textured) === */}
-                    {/* Moved to Z = 0.04 to sit in front of baseboards (Z=0.02), hiding the hole edges */}
+                    {/* === DOOR FRAME (original textured frame restored) === */}
                     <mesh position={[0, -0.1, 0.04]} scale={[side === 'right' ? -1 : 1, 1, 1]}>
                         <planeGeometry args={[frameWidth, frameHeight]} />
                         <meshBasicMaterial color="#ffffff"
@@ -1138,7 +1209,7 @@ const DoorSection = ({
                             <meshBasicMaterial color="#e0e0e0" transparent={true} opacity={0} depthWrite={false} />
                         </mesh>
 
-                        {/* Painted layer (behind sketch) - visible before hover/click */}
+                        {/* Painted layer (behind sketch) - restored */}
                         <mesh
                             ref={doorPaintedRef}
                             position={[doorMeshX, -0.2, -0.001]}
@@ -1153,7 +1224,7 @@ const DoorSection = ({
                             />
                         </mesh>
 
-                        {/* Sketch overlay (front) - discarded immediately so painted shows */}
+                        {/* Sketch overlay (front) - restored */}
                         <mesh
                             position={[doorMeshX, -0.2, 0]}
                             scale={[(side === 'right' && label !== 'THE STUDIO') ? -1 : 1, 1, 1]}
@@ -1169,7 +1240,7 @@ const DoorSection = ({
                             />
                         </mesh>
 
-                        {/* Door Back Texture */}
+                        {/* Door Back Texture - restored */}
                         <mesh
                             position={[doorMeshX, -0.2, -0.01]}
                             rotation={[0, Math.PI, 0]}
@@ -1185,9 +1256,8 @@ const DoorSection = ({
                             />
                         </mesh>
 
-                        {/* Handle Layer - pivot at screw position */}
+                        {/* Handle Layer - restored */}
                         <group ref={handleRef} position={[doorMeshX + (side === 'left' ? 0.45 : -0.45), -0.29, 0.03]}>
-                            {/* Painted handle (behind) - visible immediately */}
                             <mesh ref={handlePaintedRef} position={[side === 'left' ? -0.50 : 0.50, 0.14, -0.001]} scale={[side === 'right' ? -1 : 1, 1, 1]}>
                                 <planeGeometry args={[doorWidth, doorHeight]} />
                                 <meshBasicMaterial color="#ffffff"
@@ -1197,7 +1267,6 @@ const DoorSection = ({
                                     depthWrite={false}
                                 />
                             </mesh>
-                            {/* Sketch handle overlay (front) */}
                             <mesh position={[side === 'left' ? -0.50 : 0.50, 0.14, 0]} scale={[side === 'right' ? -1 : 1, 1, 1]}>
                                 <planeGeometry args={[doorWidth, doorHeight]} />
                                 <revealMaterial color="#ffffff"

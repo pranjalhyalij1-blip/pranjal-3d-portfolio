@@ -6,6 +6,25 @@ import gsap from 'gsap';
 import { useAudio } from '../../../context/AudioManager';
 import { PROFILE, LINKS } from '../../../config/portfolio';
 import Avatar from './Avatar';
+import {
+    CORRIDOR_PALETTE,
+    WAINSCOT_HEIGHT,
+    WAINSCOT_TRIM_HEIGHT,
+    BASEBOARD_HEIGHT,
+} from './corridorPalette';
+import { getWatercolorTrimTexture } from './corridorWatercolor';
+import {
+    getTerracottaBrickPBR,
+    getNavyWainscotPBR,
+    getAOGradientTexture,
+    getLetsConnectSignTexture,
+} from './corridorPBR';
+import {
+    BrassPictureLight,
+    RunnerRug,
+    FiddleLeafPlant,
+    SnakePlant,
+} from './CorridorProps';
 
 // Global settings for automatic segment doors audio
 const SEGMENT_DOOR_AUDIO_SETTINGS = {
@@ -59,49 +78,56 @@ const SegmentDoors = ({
     const handleRightTexture = useTexture('/textures/corridor/doors/handle_right_sketch.webp');
     const doorBackTexture = useTexture('/textures/corridor/doors/door_back.webp');
     const edgeTexture = useTexture('/textures/corridor/doors/pien.webp');
-    const wallTexture = useTexture('/textures/corridor/wall_texture.webp');
-    const paperTexture = useTexture('/textures/paper-texture.webp');
+    // Shared PBR terracotta brick & satin navy wainscoting maps matching CorridorWalls
+    const brickPBR = useMemo(() => getTerracottaBrickPBR(), []);
+    const navyPBR = useMemo(() => getNavyWainscotPBR(), []);
+    const aoDownTex = useMemo(() => getAOGradientTexture('down'), []);
+    const aoUpTex = useMemo(() => getAOGradientTexture('up'), []);
 
-    wallTexture.wrapS = wallTexture.wrapT = THREE.RepeatWrapping;
-    paperTexture.wrapS = paperTexture.wrapT = THREE.RepeatWrapping;
+    const wallMaps = useMemo(() => {
+        const clone = (t) => {
+            const c = t.clone();
+            c.needsUpdate = true;
+            c.wrapS = c.wrapT = THREE.RepeatWrapping;
+            c.repeat.set(0.82, 1);
+            return c;
+        };
+        return {
+            map: clone(brickPBR.map),
+            bumpMap: clone(brickPBR.bumpMap),
+            roughnessMap: clone(brickPBR.roughnessMap),
+        };
+    }, [brickPBR]);
 
-    // Sketched sign texture above the last door ("LET'S CONNECT!")
-    const topSignTexture = useMemo(() => {
-        const c = document.createElement('canvas');
-        c.width = 768;
-        c.height = 360;
-        const ctx = c.getContext('2d');
+    const navyMaps = useMemo(() => {
+        const clone = (t) => {
+            const c = t.clone();
+            c.needsUpdate = true;
+            c.wrapS = THREE.RepeatWrapping;
+            c.wrapT = THREE.ClampToEdgeWrapping;
+            c.repeat.set(0.82, 1);
+            return c;
+        };
+        return {
+            map: clone(navyPBR.map),
+            bumpMap: clone(navyPBR.bumpMap),
+            roughnessMap: clone(navyPBR.roughnessMap),
+        };
+    }, [navyPBR]);
 
-        ctx.fillStyle = '#eff6ff';
-        ctx.strokeStyle = '#0284c7';
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.roundRect(16, 16, 736, 328, 28);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#0284c7';
-        ctx.font = '800 34px "Segoe UI", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('PORTFOLIO COMPLETE', 384, 88);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 56px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText("Let's Connect!", 384, 174);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '700 30px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText('Click the last door to open', 384, 260);
-
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.minFilter = THREE.LinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.generateMipmaps = false;
+    const endChairTrimTex = useMemo(() => {
+        const tex = getWatercolorTrimTexture('chair').clone();
         tex.needsUpdate = true;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.repeat.set(1, 1);
         return tex;
     }, []);
+    const paperTexture = useTexture('/textures/paper-texture.webp');
+    paperTexture.wrapS = paperTexture.wrapT = THREE.RepeatWrapping;
+
+    // Crisp warm high-contrast "Let's Connect!" sign texture for brass/wood 3D frame
+    const topSignTexture = useMemo(() => getLetsConnectSignTexture(), []);
 
     // Clean colored-pencil thinking bubble (NO yellow smiley emoji — Pranjal's own avatar carries the happy smile!)
     const connectThoughtTexture = useMemo(() => {
@@ -382,73 +408,200 @@ const SegmentDoors = ({
         if (rightDoorRef.current) gsap.to(rightDoorRef.current.rotation, { y: 0, duration: 0.25, ease: 'power2.out' });
     };
 
-    // Wall Decorations
+    // Original sticker drawings renovated with crisp warm-white die-cut backing cards
     const coffeeTexture = useTexture('/textures/corridor/decorations/coffee_debug.webp');
     const ideaTexture = useTexture('/textures/corridor/decorations/idea_process.webp');
 
     return (
         <group position={[position[0], 0, position[2]]}>
-            {/* === LEFT WALL PANEL (Brainstorming) === */}
+            {/* === FLOOR & CORNER PROPS (Runner Rug + Potted Plants) === */}
+            <RunnerRug position={[0, floorY, 4.05]} width={1.92} length={7.2} />
+            <FiddleLeafPlant position={[-2.86, floorY, 0.56]} />
+            <SnakePlant position={[2.86, floorY, 0.56]} />
+
+            {/* === LEFT WALL PANEL (PBR Terracotta Brick + Satin Navy Wainscoting) === */}
             <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={0.95} />
-            </mesh>
-            {/* Decoration Left (Idea Process) */}
-            {/* 
-                EDYCJA GRAFIKI LEWEJ (Idea):
-                - rotation={[x, y, z]} -> Obrót (np. z = 0.1 to lekki przechył)
-                - args={[Szerokość, Wysokość]} -> Rozmiar
-            */}
-            <mesh
-                position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0.07]}
-                rotation={[0, 0, 0.05]}
-            >
-                <planeGeometry args={[1.2, 1.2 / 0.402]} />
-                <meshBasicMaterial color="#ffffff"
-                    map={ideaTexture}
-                    transparent={true}
+                <meshStandardMaterial
+                    map={wallMaps.map}
+                    bumpMap={wallMaps.bumpMap}
+                    bumpScale={0.04}
+                    roughnessMap={wallMaps.roughnessMap}
                     roughness={0.9}
-                    alphaTest={0.1}
+                    metalness={0.02}
                 />
             </mesh>
+            {/* Ceiling AO strip (left) */}
+            <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), corridorHeight / 2 - 0.16, wallThickness / 2 + 0.004]}>
+                <planeGeometry args={[sideWallWidth, 0.32]} />
+                <meshBasicMaterial map={aoDownTex} transparent opacity={0.44} depthWrite={false} />
+            </mesh>
+            {/* Left Wainscoting & Chair-Rail */}
+            <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT / 2, wallThickness / 2 + 0.008]}>
+                <planeGeometry args={[sideWallWidth, WAINSCOT_HEIGHT]} />
+                <meshStandardMaterial
+                    map={navyMaps.map}
+                    bumpMap={navyMaps.bumpMap}
+                    bumpScale={0.025}
+                    roughnessMap={navyMaps.roughnessMap}
+                    roughness={0.52}
+                    metalness={0.08}
+                    side={THREE.DoubleSide}
+                />
+            </mesh>
+            <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT, wallThickness / 2 + 0.014]}>
+                <planeGeometry args={[sideWallWidth, WAINSCOT_TRIM_HEIGHT]} />
+                <meshStandardMaterial map={endChairTrimTex} roughness={0.48} metalness={0.08} side={THREE.DoubleSide} />
+            </mesh>
 
-            {/* === RIGHT WALL PANEL (Coffee & Bug) === */}
+            {/* === LEFT POSTER ("IDEA -> DEV -> BUG!") — Dark Wood 3D Frame + Shadow + Brass Picture Light === */}
+            <group position={[-(doorOpeningWidth / 2 + sideWallWidth / 2) + 0.35, wallCenterY + 0.06, wallThickness / 2 + 0.02]}>
+                {/* Soft drop shadow against brick wall */}
+                <mesh position={[0.04, -0.05, 0.001]}>
+                    <planeGeometry args={[1.18, 2.66]} />
+                    <meshBasicMaterial color="#120a04" transparent opacity={0.42} depthWrite={false} />
+                </mesh>
+                {/* Sleek dark wood/black 3D frame casing */}
+                <mesh position={[0, 0, 0.025]}>
+                    <boxGeometry args={[1.12, 2.6, 0.05]} />
+                    <meshStandardMaterial color="#251c16" roughness={0.62} metalness={0.08} />
+                </mesh>
+                {/* Off-white poster mat board */}
+                <mesh position={[0, 0, 0.052]}>
+                    <planeGeometry args={[1.0, 2.48]} />
+                    <meshStandardMaterial color="#f8f4ec" roughness={0.86} />
+                </mesh>
+                {/* Original IDEA -> DEV -> BUG! illustration */}
+                <mesh position={[0, 0, 0.056]}>
+                    <planeGeometry args={[0.96, 0.96 / 0.402]} />
+                    <meshBasicMaterial map={ideaTexture} transparent alphaTest={0.08} />
+                </mesh>
+                {/* Subtle brass picture light bar above poster */}
+                <BrassPictureLight position={[0, 1.38, 0.0]} width={0.68} glowHeight={1.15} />
+            </group>
+
+            {/* === RIGHT WALL PANEL (PBR Terracotta Brick + Satin Navy Wainscoting) === */}
             <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={0.95} />
-            </mesh>
-            {/* Decoration Right (Coffee) */}
-            {/* 
-                EDYCJA GRAFIKI PRAWEJ (Coffee):
-            */}
-            <mesh
-                position={[(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0.08]}
-                rotation={[0, 0, -0.05]}
-            >
-                <planeGeometry args={[2.2, 2.2 / 1.833]} />
-                <meshBasicMaterial color="#ffffff"
-                    map={coffeeTexture}
-                    transparent={true}
+                <meshStandardMaterial
+                    map={wallMaps.map}
+                    bumpMap={wallMaps.bumpMap}
+                    bumpScale={0.04}
+                    roughnessMap={wallMaps.roughnessMap}
                     roughness={0.9}
-                    alphaTest={0.1}
+                    metalness={0.02}
                 />
             </mesh>
+            {/* Ceiling AO strip (right) */}
+            <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), corridorHeight / 2 - 0.16, wallThickness / 2 + 0.004]}>
+                <planeGeometry args={[sideWallWidth, 0.32]} />
+                <meshBasicMaterial map={aoDownTex} transparent opacity={0.44} depthWrite={false} />
+            </mesh>
+            {/* Right Wainscoting & Chair-Rail */}
+            <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT / 2, wallThickness / 2 + 0.008]}>
+                <planeGeometry args={[sideWallWidth, WAINSCOT_HEIGHT]} />
+                <meshStandardMaterial
+                    map={navyMaps.map}
+                    bumpMap={navyMaps.bumpMap}
+                    bumpScale={0.025}
+                    roughnessMap={navyMaps.roughnessMap}
+                    roughness={0.52}
+                    metalness={0.08}
+                    side={THREE.DoubleSide}
+                />
+            </mesh>
+            <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT + WAINSCOT_HEIGHT, wallThickness / 2 + 0.014]}>
+                <planeGeometry args={[sideWallWidth, WAINSCOT_TRIM_HEIGHT]} />
+                <meshStandardMaterial map={endChairTrimTex} roughness={0.48} metalness={0.08} side={THREE.DoubleSide} />
+            </mesh>
 
-            {/* === TOP WALL PANEL (While True) === */}
+            {/* === RIGHT WHITEBOARD — Metallic 3D Frame + Marker Tray + Shadow + Brass Picture Light === */}
+            <group position={[(doorOpeningWidth / 2 + sideWallWidth / 2) + 0.06, wallCenterY + 0.18, wallThickness / 2 + 0.02]}>
+                {/* Subtle drop shadow against brick wall */}
+                <mesh position={[0.04, -0.05, 0.001]}>
+                    <planeGeometry args={[2.08, 1.28]} />
+                    <meshBasicMaterial color="#120a04" transparent opacity={0.38} depthWrite={false} />
+                </mesh>
+                {/* Thin brushed-metallic frame */}
+                <mesh position={[0, 0, 0.022]}>
+                    <boxGeometry args={[2.0, 1.2, 0.044]} />
+                    <meshStandardMaterial color="#b4b8bd" metalness={0.78} roughness={0.34} />
+                </mesh>
+                {/* Crisp white dry-erase board face */}
+                <mesh position={[0, 0, 0.046]}>
+                    <planeGeometry args={[1.9, 1.1]} />
+                    <meshStandardMaterial color="#fbfbfa" roughness={0.28} metalness={0.02} />
+                </mesh>
+                {/* Original coffee/bug debug artwork */}
+                <mesh position={[0, 0, 0.05]}>
+                    <planeGeometry args={[1.84, 1.84 / 1.833]} />
+                    <meshBasicMaterial map={coffeeTexture} transparent alphaTest={0.08} />
+                </mesh>
+                {/* Bottom aluminum marker tray */}
+                <mesh position={[0, -0.61, 0.085]}>
+                    <boxGeometry args={[1.48, 0.032, 0.09]} />
+                    <meshStandardMaterial color="#a8adb3" metalness={0.78} roughness={0.32} />
+                </mesh>
+                {/* Colored dry-erase markers resting in tray */}
+                <mesh position={[-0.26, -0.586, 0.09]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.012, 0.012, 0.14, 8]} />
+                    <meshStandardMaterial color="#1e293b" roughness={0.4} />
+                </mesh>
+                <mesh position={[-0.06, -0.586, 0.095]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.012, 0.012, 0.14, 8]} />
+                    <meshStandardMaterial color="#dc2626" roughness={0.4} />
+                </mesh>
+                <mesh position={[0.14, -0.586, 0.09]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.012, 0.012, 0.14, 8]} />
+                    <meshStandardMaterial color="#2563eb" roughness={0.4} />
+                </mesh>
+                {/* Subtle brass picture light bar above whiteboard */}
+                <BrassPictureLight position={[0, 0.69, 0.0]} width={0.92} glowHeight={0.9} />
+            </group>
+
+            {/* === TOP WALL PANEL (PBR Terracotta Brick) === */}
             <mesh position={[0, topWallCenterY, 0]}>
                 <boxGeometry args={[doorOpeningWidth, topWallHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={0.95} />
+                <meshStandardMaterial
+                    map={wallMaps.map}
+                    bumpMap={wallMaps.bumpMap}
+                    bumpScale={0.04}
+                    roughnessMap={wallMaps.roughnessMap}
+                    roughness={0.9}
+                    metalness={0.02}
+                />
             </mesh>
-            {/* Top Sign ("Let's Connect! Click the last door") replacing loop art */}
-            <mesh position={[0, topWallCenterY, 0.075]}>
-                <planeGeometry args={[1.65, 0.77]} />
-                <meshBasicMaterial color="#ffffff" map={topSignTexture} transparent alphaTest={0.05} />
+            {/* Ceiling AO strip (center) */}
+            <mesh position={[0, corridorHeight / 2 - 0.16, wallThickness / 2 + 0.004]}>
+                <planeGeometry args={[doorOpeningWidth, 0.32]} />
+                <meshBasicMaterial map={aoDownTex} transparent opacity={0.44} depthWrite={false} />
             </mesh>
 
-            {/* Transparent click hit-area across closed last doors */}
+            {/* === "LET'S CONNECT!" SIGN — Warm Brass/Wood 3D Frame + Picture Light === */}
+            <group position={[0, topWallCenterY - 0.04, wallThickness / 2 + 0.02]}>
+                {/* Drop shadow against brick wall */}
+                <mesh position={[0.03, -0.04, 0.001]}>
+                    <planeGeometry args={[1.94, 0.7]} />
+                    <meshBasicMaterial color="#120a04" transparent opacity={0.42} depthWrite={false} />
+                </mesh>
+                {/* Warm brass outer 3D frame */}
+                <mesh position={[0, 0, 0.03]}>
+                    <boxGeometry args={[1.86, 0.64, 0.06]} />
+                    <meshStandardMaterial color="#c49449" metalness={0.78} roughness={0.3} />
+                </mesh>
+                {/* Crisp high-contrast warm cream sign face */}
+                <mesh position={[0, 0, 0.062]}>
+                    <planeGeometry args={[1.72, 0.52]} />
+                    <meshBasicMaterial map={topSignTexture} />
+                </mesh>
+                {/* Subtle brass picture light above sign */}
+                <BrassPictureLight position={[0, 0.39, 0.0]} width={1.08} glowHeight={0.56} />
+            </group>
+
+            {/* Transparent click hit-area across closed last doors (in front of brass knobs) */}
             {!isEndingOpen && (
                 <mesh
-                    position={[0, doorCenterY, 0.14]}
+                    position={[0, doorCenterY, 0.18]}
                     onClick={(e) => {
                         e.stopPropagation();
                         openEnding();
@@ -476,12 +629,12 @@ const SegmentDoors = ({
                 {/* Left Wall */}
                 <mesh position={[-corridorWidth / 2, wallCenterY, 0]} rotation={[0, Math.PI / 2, 0]}>
                     <planeGeometry args={[10, corridorHeight]} />
-                    <meshBasicMaterial color="#eeeeee" map={wallTexture} side={THREE.DoubleSide} />
+                    <meshStandardMaterial map={wallMaps.map} bumpMap={wallMaps.bumpMap} bumpScale={0.03} roughness={0.9} side={THREE.DoubleSide} />
                 </mesh>
                 {/* Right Wall */}
                 <mesh position={[corridorWidth / 2, wallCenterY, 0]} rotation={[0, -Math.PI / 2, 0]}>
                     <planeGeometry args={[10, corridorHeight]} />
-                    <meshBasicMaterial color="#eeeeee" map={wallTexture} side={THREE.DoubleSide} />
+                    <meshStandardMaterial map={wallMaps.map} bumpMap={wallMaps.bumpMap} bumpScale={0.03} roughness={0.9} side={THREE.DoubleSide} />
                 </mesh>
                 {/* Back Wall */}
                 <mesh position={[0, wallCenterY, -5]}>
@@ -632,104 +785,84 @@ const SegmentDoors = ({
                 </Text>
             </group>
 
-            {/* === TEXTURED FRAME === */}
-            {/* Moved to Z = 0.09 to sit in front of baseboards (Z=0.07), hiding the hole edges */}
-            <mesh position={[0, frameCenterY, 0.09]}>
-                <planeGeometry args={[frameWidth, frameHeight]} />
-                <meshBasicMaterial color="#ffffff"
-                    map={frameTexture}
-                    transparent={true}
-                    alphaTest={0.1}
-                    roughness={0.9}
-                    depthWrite={false}
-                />
+            {/* === 3D OFF-WHITE DOOR CASING FRAME + SHADOW DEPTH === */}
+            {/* Subtle frame shadow cast onto brick wall */}
+            <mesh position={[0, frameCenterY, wallThickness / 2 + 0.002]}>
+                <planeGeometry args={[frameWidth + 0.16, frameHeight + 0.08]} />
+                <meshBasicMaterial color="#160d06" transparent opacity={0.38} depthWrite={false} />
+            </mesh>
+            {/* Solid 3D off-white casing molding around double doors */}
+            <mesh position={[0, doorBottomY + doorHeight + 0.06, 0.095]}>
+                <boxGeometry args={[doorOpeningWidth + 0.24, 0.12, 0.09]} />
+                <meshStandardMaterial color="#efeae0" roughness={0.62} metalness={0.02} />
+            </mesh>
+            <mesh position={[-(doorOpeningWidth / 2 + 0.06), doorCenterY, 0.095]}>
+                <boxGeometry args={[0.12, doorHeight + 0.12, 0.09]} />
+                <meshStandardMaterial color="#efeae0" roughness={0.62} metalness={0.02} />
+            </mesh>
+            <mesh position={[doorOpeningWidth / 2 + 0.06, doorCenterY, 0.095]}>
+                <boxGeometry args={[0.12, doorHeight + 0.12, 0.09]} />
+                <meshStandardMaterial color="#efeae0" roughness={0.62} metalness={0.02} />
             </mesh>
 
-            {/* === LEFT DOOR === */}
+            {/* === LEFT DOOR (White + Vibrant Blue Infinity Symbol + 3D Brass Handle) === */}
             <group ref={leftDoorRef} position={[-doorWidth, doorCenterY, 0]}>
-                {/* Solid 3D Door Body with edge texture */}
                 <mesh position={[doorWidth / 2, 0, 0.06]}>
-                    <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
-                    <meshBasicMaterial color="#e0e0e0" map={edgeTexture} roughness={0.9} />
+                    <boxGeometry args={[doorWidth, doorHeight, 0.05]} />
+                    <meshStandardMaterial color="#e8e2d8" roughness={0.6} metalness={0.02} />
                 </mesh>
-
-                {/* Front Texture Face */}
                 <mesh position={[doorWidth / 2, 0, 0.09]}>
                     <planeGeometry args={[doorWidth, doorHeight]} />
-                    <meshBasicMaterial color="#e0e0e0"
+                    <meshBasicMaterial color="#ffffff"
                         map={doorLeftTexture}
                         transparent={true}
                         alphaTest={0.5}
-                        roughness={0.8}
                     />
                 </mesh>
-
-                {/* Back Texture Face (mirrored) */}
                 <mesh position={[doorWidth / 2, 0, 0.03]} rotation={[0, Math.PI, 0]} scale={[-1, 1, 1]}>
                     <planeGeometry args={[doorWidth, doorHeight]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBackTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        roughness={0.8}
-                        side={2}
-                    />
+                    <meshStandardMaterial color="#ece6dc" map={doorBackTexture} roughness={0.7} side={2} />
                 </mesh>
-
-                {/* Handle Layer */}
-                <group ref={leftHandleRef} position={[doorWidth / 2 + 0.357, -0.099, 0.10]}>
-                    <mesh position={[-0.357, 0.099, 0]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={handleLeftTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            depthWrite={false}
-                        />
+                {/* 3D Brushed-Brass Door Handle */}
+                <group ref={leftHandleRef} position={[doorWidth / 2 + 0.357, -0.099, 0.108]}>
+                    <mesh rotation={[Math.PI / 2, 0, 0]}>
+                        <cylinderGeometry args={[0.022, 0.022, 0.026, 12]} />
+                        <meshStandardMaterial color="#d4a659" metalness={0.86} roughness={0.22} />
+                    </mesh>
+                    <mesh position={[0, 0, 0.032]}>
+                        <sphereGeometry args={[0.036, 14, 12]} />
+                        <meshStandardMaterial color="#dbb062" metalness={0.88} roughness={0.2} />
                     </mesh>
                 </group>
             </group>
 
-            {/* === RIGHT DOOR === */}
+            {/* === RIGHT DOOR (White + Vibrant Blue Infinity Symbol + 3D Brass Handle) === */}
             <group ref={rightDoorRef} position={[doorWidth, doorCenterY, 0]}>
-                {/* Solid 3D Door Body with edge texture */}
                 <mesh position={[-doorWidth / 2, 0, 0.06]}>
-                    <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
-                    <meshBasicMaterial color="#e0e0e0" map={edgeTexture} roughness={0.9} />
+                    <boxGeometry args={[doorWidth, doorHeight, 0.05]} />
+                    <meshStandardMaterial color="#e8e2d8" roughness={0.6} metalness={0.02} />
                 </mesh>
-
-                {/* Front Texture Face */}
                 <mesh position={[-doorWidth / 2, 0, 0.09]}>
                     <planeGeometry args={[doorWidth, doorHeight]} />
-                    <meshBasicMaterial color="#e0e0e0"
+                    <meshBasicMaterial color="#ffffff"
                         map={doorRightTexture}
                         transparent={true}
                         alphaTest={0.5}
-                        roughness={0.8}
                     />
                 </mesh>
-
-                {/* Back Texture Face */}
                 <mesh position={[-doorWidth / 2, 0, 0.03]} rotation={[0, Math.PI, 0]}>
                     <planeGeometry args={[doorWidth, doorHeight]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBackTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        roughness={0.8}
-                    />
+                    <meshStandardMaterial color="#ece6dc" map={doorBackTexture} roughness={0.7} />
                 </mesh>
-
-                {/* Handle Layer */}
-                <group ref={rightHandleRef} position={[-doorWidth / 2 - 0.357, -0.099, 0.10]}>
-                    <mesh position={[0.357, 0.099, 0]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={handleRightTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            depthWrite={false}
-                        />
+                {/* 3D Brushed-Brass Door Handle */}
+                <group ref={rightHandleRef} position={[-doorWidth / 2 - 0.357, -0.099, 0.108]}>
+                    <mesh rotation={[Math.PI / 2, 0, 0]}>
+                        <cylinderGeometry args={[0.022, 0.022, 0.026, 12]} />
+                        <meshStandardMaterial color="#d4a659" metalness={0.86} roughness={0.22} />
+                    </mesh>
+                    <mesh position={[0, 0, 0.032]}>
+                        <sphereGeometry args={[0.036, 14, 12]} />
+                        <meshStandardMaterial color="#dbb062" metalness={0.88} roughness={0.2} />
                     </mesh>
                 </group>
             </group>
@@ -776,37 +909,33 @@ const SegmentDoors = ({
                     </mesh>
                 );
             })()}
-            {/* === BASEBOARD (Listwa) LEFT SIDE === */}
-            {(() => {
-                const bbTex = baseboardTexSrc.clone();
-                bbTex.wrapS = bbTex.wrapT = THREE.RepeatWrapping;
-                bbTex.rotation = 0;
-                bbTex.offset.set(0, 0);
-                bbTex.needsUpdate = true;
-                bbTex.repeat.set(sideWallWidth / NATURAL_TILE_W, 1);
-                return (
-                    <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + 0.075, wallThickness / 2 + 0.01]}>
-                        <planeGeometry args={[sideWallWidth, 0.15]} />
-                        <meshBasicMaterial color="#e0e0e0" map={bbTex} roughness={0.8} side={THREE.DoubleSide} />
-                    </mesh>
-                );
-            })()}
+            {/* === BASEBOARD (Satin Navy + AO) LEFT SIDE === */}
+            <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT / 2, wallThickness / 2 + 0.01]}>
+                <planeGeometry args={[sideWallWidth, BASEBOARD_HEIGHT]} />
+                <meshStandardMaterial color={CORRIDOR_PALETTE.baseboard} roughness={0.5} metalness={0.08} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT, wallThickness / 2 + 0.012]}>
+                <planeGeometry args={[sideWallWidth, 0.018]} />
+                <meshStandardMaterial color={CORRIDOR_PALETTE.baseboardHighlight} roughness={0.45} metalness={0.1} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + 0.08, wallThickness / 2 + 0.014]}>
+                <planeGeometry args={[sideWallWidth, 0.16]} />
+                <meshBasicMaterial map={aoUpTex} transparent opacity={0.36} depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
 
-            {/* === BASEBOARD (Listwa) RIGHT SIDE === */}
-            {(() => {
-                const bbTex = baseboardTexSrc.clone();
-                bbTex.wrapS = bbTex.wrapT = THREE.RepeatWrapping;
-                bbTex.rotation = 0;
-                bbTex.offset.set(0, 0);
-                bbTex.needsUpdate = true;
-                bbTex.repeat.set(sideWallWidth / NATURAL_TILE_W, 1);
-                return (
-                    <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + 0.075, wallThickness / 2 + 0.01]}>
-                        <planeGeometry args={[sideWallWidth, 0.15]} />
-                        <meshBasicMaterial color="#e0e0e0" map={bbTex} roughness={0.8} side={THREE.DoubleSide} />
-                    </mesh>
-                );
-            })()}
+            {/* === BASEBOARD (Satin Navy + AO) RIGHT SIDE === */}
+            <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT / 2, wallThickness / 2 + 0.01]}>
+                <planeGeometry args={[sideWallWidth, BASEBOARD_HEIGHT]} />
+                <meshStandardMaterial color={CORRIDOR_PALETTE.baseboard} roughness={0.5} metalness={0.08} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + BASEBOARD_HEIGHT, wallThickness / 2 + 0.012]}>
+                <planeGeometry args={[sideWallWidth, 0.018]} />
+                <meshStandardMaterial color={CORRIDOR_PALETTE.baseboardHighlight} roughness={0.45} metalness={0.1} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), floorY + 0.08, wallThickness / 2 + 0.014]}>
+                <planeGeometry args={[sideWallWidth, 0.16]} />
+                <meshBasicMaterial map={aoUpTex} transparent opacity={0.36} depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
 
             {/* SPATIAL AUDIO NODES */}
             <PositionalAudio

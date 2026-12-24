@@ -180,13 +180,15 @@ function AppContent() {
                 alpha: false,
                 powerPreference: settings.powerPreference,
                 localClippingEnabled: true,
-                failIfMajorPerformanceCaveat: true
+                failIfMajorPerformanceCaveat: true,
+                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMappingExposure: 1.02
               }}
               dpr={settings.dpr}
               shadows={settings.shadows}
             >
-              <color attach="background" args={['#fafafa']} />
-              <fog attach="fog" args={['#fafafa', 15, 50]} />
+              <color attach="background" args={['#fcf9f2']} />
+              <fog attach="fog" args={['#fcf9f2', 18, 58]} />
               <ResponsiveCameraFov />
 
               {/* Scale performance down if fps drops */}

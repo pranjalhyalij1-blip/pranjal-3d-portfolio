@@ -16,89 +16,64 @@
     }
 }
 
-// === BUTTONS BASE STYLE ===
+// === BUTTONS BASE STYLE (Translucent Frosted Glass) ===
 .nav-btn {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 50px;
-    height: 55px;
-    padding-top: 8px; // Push content down since top is hidden
-    background: transparent;
-    border: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: rgba(34, 46, 62, 0.36);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 10px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 16px rgba(12, 18, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     cursor: pointer;
-    transition: transform 0.2s ease;
-    overflow: visible;
+    transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
 
-    // Paper texture background
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        // Layer a white tint over the paper texture to brighten it
-        background:
-            linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)),
-            url('/textures/paper-texture.webp') center center;
-        background-size: cover;
-        z-index: -1;
-        // Torn edges clip-path on the background only
-        clip-path: polygon(0% 0%, 100% 0%,
-                100% 0%, 98% 10%, 100% 20%, 97% 35%, 100% 50%, 98% 65%, 100% 80%, 97% 90%,
-                100% 100%, 90% 97%, 80% 100%, 70% 96%, 60% 100%, 50% 97%, 40% 100%, 30% 96%, 20% 100%, 10% 97%, 0% 100%,
-                0% 100%, 2% 90%, 0% 80%, 3% 65%, 0% 50%, 2% 35%, 0% 20%, 3% 10%, 0% 0%);
-    }
-
-    // SVG border line - torn edges
+    &::before,
     &::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 55' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L50 0 L49 5.5 L50 11 L48.5 19 L50 27.5 L49 36 L50 44 L48.5 49.5 L50 55 L45 54 L40 55 L35 53 L30 55 L25 54 L20 55 L15 53 L10 55 L5 54 L0 55 L1 49.5 L0 44 L1.5 36 L0 27.5 L1 19 L0 11 L1.5 5.5 L0 0 Z' fill='none' stroke='%231a1a1a' stroke-width='1.5'/%3E%3C/svg%3E");
-        background-size: 100% 100%;
+        display: none;
     }
-
-    // Soft shadow
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
 
     &:hover {
         transform: translateY(-2px);
+        background: rgba(34, 46, 62, 0.54);
+        border-color: rgba(255, 255, 255, 0.55);
     }
 
     &:active {
-        transform: translateY(1px);
+        transform: translateY(0px) scale(0.96);
     }
 
     svg {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
         fill: none;
-        stroke: #1a1a1a;
+        stroke: #ffffff;
         stroke-width: 2;
         stroke-linecap: round;
         stroke-linejoin: round;
         z-index: 1;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
     }
 }
 
 // === BACK BUTTON ===
 .back-btn {
     position: fixed;
-    top: 0; // Starts from top edge
-    left: 24px;
+    top: 18px;
+    left: 20px;
     animation: fadeSlideDown 0.3s ease-out;
     transition: transform 0.3s ease, opacity 0.3s ease;
 
     // Slide up when exiting
     &.exiting {
-        transform: translateY(-100%);
+        transform: translateY(-120%);
         opacity: 0;
         pointer-events: none;
     }
@@ -119,10 +94,10 @@
 // === RIGHT SIDE CONTROLS ===
 .nav-controls {
     position: fixed;
-    top: 0; // Starts from top edge
-    right: 24px;
+    top: 18px;
+    right: 20px;
     display: flex;
-    gap: 12px;
+    gap: 10px;
     transition: transform 0.3s ease, opacity 0.3s ease;
     animation: slideDownEntrance 0.4s ease-out;
 

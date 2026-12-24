@@ -4,33 +4,36 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PROFILE } from '../../../config/portfolio';
 
-// Local fonts for sketch-style typography (TTF format required by troika)
-const RUBIK_SCRIBBLE_URL = '/fonts/RubikScribble-Regular.ttf';
+// Bold clean geometric display font (Inter via Google CDN, matching App.jsx)
+const DISPLAY_FONT_URL =
+    'https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hjp-Ek-_EeA.woff';
+const MONO_FONT_URL = '/fonts/CabinSketch-Bold.ttf';
 
-// Rough glyph widths so any name/tagline is centred without hand-tuning
+// Rough glyph widths so any name/tagline stays centered
 const NARROW = "IJ1!.,:;'|/<>il";
 const WIDE = 'MW';
 function layoutRow(items, fontSize, avg, gap) {
-    const width = (str) => [...str].reduce((w, c) => w + fontSize * (NARROW.includes(c) ? avg * 0.6 : WIDE.includes(c) ? avg * 1.3 : avg), 0);
+    const width = (str) =>
+        [...str].reduce(
+            (w, c) => w + fontSize * (NARROW.includes(c) ? avg * 0.6 : WIDE.includes(c) ? avg * 1.25 : avg),
+            0
+        );
     const ws = items.map(width);
     const total = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
     let cursor = -total / 2;
-    return items.map((text, i) => { const x = cursor + ws[i] / 2; cursor += ws[i] + gap; return { text, x }; });
+    return items.map((text, i) => {
+        const x = cursor + ws[i] / 2;
+        cursor += ws[i] + gap;
+        return { text, x };
+    });
 }
-const CABIN_SKETCH_URL = '/fonts/CabinSketch-Regular.ttf';
 
-// Global flag - draw animation only happens ONCE per page load
-let hasPlayedDrawAnimation = false;
+const easeOutQuad = (t) => t * (2 - t);
 
 /**
- * HeroText Component - Hand-drawn Style with Sketch Fonts
- * 
- * WOW Effects for Awwwards SOTD:
- * - Name in Rubik Scribble font (splits into letters during scroll)
- * - Creative developer in Cabin Sketch font (also splits)
- * - Floating micro-animations
- * - Parallax split effect
- * - RESPONSIVE: scales down on mobile
+ * HeroText Component — Solid 3D Deep-Navy Extruded Letters with Warm Gold/Cream Trim
+ * + Bright Sky-Blue/Cyan High-Contrast Subtitle with Soft Glow & Dark Backdrop
+ * Preserves existing camera-approach split & gentle floating animations.
  */
 const HeroText = ({ position = [0, 0.3, 0] }) => {
     const groupRef = useRef();
@@ -38,7 +41,6 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
     const taglineRefs = useRef([]);
     const { camera } = useThree();
 
-    // Responsive scale based on screen width - FLUID (no breakpoints)
     const [scale, setScale] = useState(1);
 
     useEffect(() => {
@@ -46,7 +48,7 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
             const width = window.innerWidth;
             const minWidth = 320;
             const maxWidth = 1200;
-            const minScale = 0.54;
+            const minScale = 0.52;
             const maxScale = 1.0;
 
             const clampedWidth = Math.max(minWidth, Math.min(maxWidth, width));
@@ -59,28 +61,39 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
         return () => window.removeEventListener('resize', updateScale);
     }, []);
 
-    // Split and dodge state
     const splitAmount = useRef(0);
     const targetSplit = useRef(0);
-    const floatY = useRef(0);
-    // Pre-allocate Vector3 to avoid per-frame garbage collection
     const worldPosVec = useRef(new THREE.Vector3());
 
-    // Balanced header scale so PRANJAL fits comfortably above the avatar on entry
-    const nameFontSize = useMemo(() => Math.min(0.56, 3.3 / ([...PROFILE.firstName].length * 0.72 + 1)), []);
-    const letters = useMemo(() => layoutRow([...PROFILE.firstName], nameFontSize, 0.7, 0.04)
-        .map(({ text, x }) => ({ char: text, baseX: x, splitDir: x * 1.15, delay: 0 })), [nameFontSize]);
+    // Bold large hero display scale
+    const nameFontSize = useMemo(
+        () => Math.min(0.68, 4.1 / ([...PROFILE.firstName].length * 0.78 + 0.6)),
+        []
+    );
+    const letters = useMemo(
+        () =>
+            layoutRow([...PROFILE.firstName], nameFontSize, 0.72, 0.08).map(({ text, x }) => ({
+                char: text,
+                baseX: x,
+                splitDir: x * 1.15,
+            })),
+        [nameFontSize]
+    );
 
-    const taglineWords = useMemo(() => layoutRow(PROFILE.tagline, 0.145, 0.58, 0.1)
-        .map(({ text, x }) => ({ text, baseX: x, splitDir: x * 1.15, delay: 0 })), []);
+    const taglineWords = useMemo(
+        () =>
+            layoutRow(PROFILE.tagline, 0.175, 0.62, 0.11).map(({ text, x }) => ({
+                text,
+                baseX: x,
+                splitDir: x * 1.15,
+            })),
+        []
+    );
 
-    // Animation loop
-    useFrame((state, delta) => {
+    useFrame((state) => {
         if (!groupRef.current) return;
-
         const time = state.clock.elapsedTime;
 
-        // === SPLIT LOGIC based on camera distance (keep PRANJAL clear longer) ===
         groupRef.current.getWorldPosition(worldPosVec.current);
         const distance = camera.position.z - worldPosVec.current.z;
 
@@ -101,100 +114,178 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
 
         splitAmount.current = THREE.MathUtils.lerp(splitAmount.current, targetSplit.current, 0.1);
 
-        // Apply split to each letter of the name
+        // Animate each extruded PRANJAL letter group
         letterRefs.current.forEach((ref, i) => {
-            if (ref) {
-                if (ref.material) ref.material.opacity = 1;
-                ref.scale.setScalar(1);
-
-                const letter = letters[i];
-                ref.position.x = letter.baseX + letter.splitDir * splitAmount.current;
-                ref.position.y = 0.78 + Math.sin(time * 0.7 + i * 0.5) * 0.015;
-                ref.rotation.z = Math.sin(time * 0.5 + i) * 0.015 * (1 + splitAmount.current);
-            }
+            if (!ref) return;
+            const letter = letters[i];
+            ref.position.x = letter.baseX + letter.splitDir * splitAmount.current;
+            ref.position.y = 0.78 + Math.sin(time * 0.7 + i * 0.45) * 0.012;
+            ref.rotation.z = Math.sin(time * 0.5 + i) * 0.01 * (1 + splitAmount.current);
         });
 
-        // Apply split to tagline words
+        // Animate subtitle words
         taglineRefs.current.forEach((ref, i) => {
-            if (ref) {
-                if (ref.material) ref.material.opacity = 1;
-
-                const word = taglineWords[i];
-                ref.position.x = word.baseX + word.splitDir * splitAmount.current * 0.6;
-                ref.position.y = 0.16 + Math.sin(time * 0.6 + i * 0.3) * 0.008;
-            }
+            if (!ref) return;
+            const word = taglineWords[i];
+            ref.position.x = word.baseX + word.splitDir * splitAmount.current * 0.6;
+            ref.position.y = -0.02 + Math.sin(time * 0.6 + i * 0.3) * 0.008;
         });
 
-        // === FLOATING ANIMATION ===
-        floatY.current = Math.sin(time * 0.5) * 0.02;
-        groupRef.current.position.y = position[1] + floatY.current;
+        groupRef.current.position.y = position[1] + Math.sin(time * 0.5) * 0.015;
     });
 
     return (
         <group ref={groupRef} position={position} scale={[scale, scale, 1]}>
-            {/* Name letters - Rubik Scribble font, original white paper style with bold outline */}
+            {/* === "PRANJAL" — Bold Solid Deep-Navy 3D Extruded Letters + Warm Gold/Cream Glowing Trim === */}
             {letters.map((letter, i) => (
-                <Text
+                <group
                     key={i}
                     ref={(el) => (letterRefs.current[i] = el)}
-                    position={[letter.baseX, 0.88, 0.02]}
-                    fontSize={nameFontSize}
-                    font={RUBIK_SCRIBBLE_URL}
-                    color="#ffffff"
-                    outlineWidth={0.016}
-                    outlineColor="#0f172a"
-                    anchorX="center"
-                    anchorY="middle"
-                    letterSpacing={0}
+                    position={[letter.baseX, 0.78, 0.02]}
                 >
-                    {letter.char}
-                </Text>
+                    {/* Soft dark drop shadow backdrop */}
+                    <Text
+                        position={[0.022, -0.028, -0.085]}
+                        fontSize={nameFontSize}
+                        font={DISPLAY_FONT_URL}
+                        fontWeight={800}
+                        color="#0b1320"
+                        fillOpacity={0.55}
+                        outlineWidth={0.042}
+                        outlineColor="#0b1320"
+                        outlineOpacity={0.35}
+                        anchorX="center"
+                        anchorY="middle"
+                    >
+                        {letter.char}
+                    </Text>
+
+                    {/* 3D Extrusion Depth Layers (dark slate-navy) */}
+                    {[-0.06, -0.045, -0.03, -0.015].map((dz, idx) => (
+                        <Text
+                            key={idx}
+                            position={[0, -0.006 * (4 - idx), dz]}
+                            fontSize={nameFontSize}
+                            font={DISPLAY_FONT_URL}
+                            fontWeight={800}
+                            color="#0f1d32"
+                            outlineWidth={0.03}
+                            outlineColor="#0f1d32"
+                            anchorX="center"
+                            anchorY="middle"
+                        >
+                            {letter.char}
+                        </Text>
+                    ))}
+
+                    {/* Warm cream/gold glowing outer rim */}
+                    <Text
+                        position={[0, 0, -0.004]}
+                        fontSize={nameFontSize}
+                        font={DISPLAY_FONT_URL}
+                        fontWeight={800}
+                        color="#fae4b4"
+                        outlineWidth={0.034}
+                        outlineColor="#f5d08a"
+                        outlineOpacity={0.95}
+                        anchorX="center"
+                        anchorY="middle"
+                    >
+                        {letter.char}
+                    </Text>
+
+                    {/* Front solid deep-navy letter face with crisp warm cream inner outline */}
+                    <Text
+                        position={[0, 0, 0.006]}
+                        fontSize={nameFontSize}
+                        font={DISPLAY_FONT_URL}
+                        fontWeight={800}
+                        color="#1d324f"
+                        outlineWidth={0.014}
+                        outlineColor="#fff2d1"
+                        anchorX="center"
+                        anchorY="middle"
+                    >
+                        {letter.char}
+                    </Text>
+                </group>
             ))}
 
-            {/* Tagline words - Cabin Sketch font */}
+            {/* === "< computer engineer />" — Crisp High-Contrast Glowing Sky-Blue/Cyan Subtitle === */}
             {taglineWords.map((word, i) => (
-                <Text
+                <group
                     key={i}
                     ref={(el) => (taglineRefs.current[i] = el)}
-                    position={[word.baseX, 0.42, 0.05]}
-                    fontSize={0.145}
-                    font={CABIN_SKETCH_URL}
-                    color="#0369a1"
-                    anchorX="center"
-                    anchorY="middle"
-                    letterSpacing={0.04}
+                    position={[word.baseX, -0.02, 0.08]}
                 >
-                    {word.text}
-                </Text>
+                    {/* Soft dark drop shadow for guaranteed contrast over floor/navy/brick */}
+                    <Text
+                        position={[0.008, -0.01, -0.012]}
+                        fontSize={0.175}
+                        font={MONO_FONT_URL}
+                        color="#081422"
+                        fillOpacity={0.78}
+                        outlineWidth={0.024}
+                        outlineColor="#081422"
+                        outlineOpacity={0.62}
+                        anchorX="center"
+                        anchorY="middle"
+                        letterSpacing={0.05}
+                    >
+                        {word.text}
+                    </Text>
+                    {/* Soft cyan glow halo */}
+                    <Text
+                        position={[0, 0, -0.004]}
+                        fontSize={0.175}
+                        font={MONO_FONT_URL}
+                        color="#38bdf8"
+                        fillOpacity={0.55}
+                        outlineWidth={0.018}
+                        outlineColor="#38bdf8"
+                        outlineOpacity={0.42}
+                        anchorX="center"
+                        anchorY="middle"
+                        letterSpacing={0.05}
+                    >
+                        {word.text}
+                    </Text>
+                    {/* Crisp bright sky-blue/cyan core lettering */}
+                    <Text
+                        position={[0, 0, 0.004]}
+                        fontSize={0.175}
+                        font={MONO_FONT_URL}
+                        color="#bae6fd"
+                        outlineWidth={0.004}
+                        outlineColor="#38bdf8"
+                        anchorX="center"
+                        anchorY="middle"
+                        letterSpacing={0.05}
+                    >
+                        {word.text}
+                    </Text>
+                </group>
             ))}
 
-            {/* Small decorative doodles around title */}
-            <SmallStar position={[-1.75, 0.6, 0]} scale={0.07} />
-            <SmallStar position={[1.8, 0.5, 0]} scale={0.05} />
-            <SmallStar position={[-1.0, -0.6, 0]} scale={0.04} />
-            <SmallStar position={[1.1, -0.55, 0]} scale={0.035} />
+            {/* Delicate glowing warm sparkle accents matching the mockup */}
+            <WarmSparkle position={[-2.18, 0.72, 0.06]} scale={0.11} />
+            <WarmSparkle position={[2.22, 0.85, 0.06]} scale={0.13} />
+            <WarmSparkle position={[1.45, 1.32, 0.02]} scale={0.09} />
         </group>
     );
 };
 
-// Easing function
-const easeOutQuad = (t) => t * (2 - t);
-
-/**
- * Small decorative star - STATIC to avoid useFrame overhead
- * Parent HeroText already handles all animations
- */
-const SmallStar = ({ position, scale = 0.1 }) => {
-    return (
-        <group position={position} scale={scale}>
-            {[0, 1, 2, 3].map((i) => (
-                <mesh key={i} rotation={[0, 0, (i * Math.PI) / 4]}>
-                    <planeGeometry args={[1, 0.12]} />
-                    <meshBasicMaterial color="#333" transparent opacity={0.6} side={2} />
-                </mesh>
-            ))}
-        </group>
-    );
-};
+const WarmSparkle = ({ position, scale = 0.1 }) => (
+    <group position={position} scale={scale}>
+        <mesh>
+            <planeGeometry args={[1, 0.18]} />
+            <meshBasicMaterial color="#fff3c9" transparent opacity={0.92} side={2} />
+        </mesh>
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+            <planeGeometry args={[1, 0.18]} />
+            <meshBasicMaterial color="#fff3c9" transparent opacity={0.92} side={2} />
+        </mesh>
+    </group>
+);
 
 export default HeroText;

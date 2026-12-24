@@ -82,10 +82,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
             /> */}
             {/* <directionalLight position={[-5, 8, -10]} intensity={0.4} color="#ffffff" /> */}
 
-            {/* === EMPTY CORRIDOR (provides context during entrance) === */}
-            {!hasEntered && (
-                <EmptyCorridor camera={camera} />
-            )}
+            {/* EmptyCorridor hidden so it does not cover the stone path at the bottom of the entrance */}
 
             {/* === ENTRANCE DOORS (visible until entered) === */}
             {!hasEntered && (
@@ -95,10 +92,7 @@ const Experience = ({ isLoaded, onSceneReady, performanceTier }) => {
                 />
             )}
 
-            {/* Separate SignSystem to avoid fragment nesting issues if any */}
-            {!hasEntered && (
-                <SignSystem position={[0, 0, ENTRANCE_DOORS_Z]} />
-            )}
+            {/* SignSystem is built directly into the exact entrance facade artwork */}
 
             {/* === INFINITE CORRIDOR (segment -1 SegmentDoors hidden during entrance) === */}
             <InfiniteCorridorManager
